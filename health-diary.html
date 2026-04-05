@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Дневник здоровья</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#F3F0EB;color:#1A2018;padding-bottom:80px;font-size:14px}
+.header{background:#1F6B4F;color:white;padding:18px 16px 14px}
+.header h1{font-size:20px;font-weight:800}
+.header p{font-size:12px;opacity:.7;margin-top:2px}
+.content{padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 1px 10px rgba(0,0,0,.07);margin-bottom:12px}
+.sec{font-size:10px;font-weight:700;color:#7A8875;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E3DDD6;display:flex;padding:8px 0 12px;box-shadow:0 -3px 16px rgba(0,0,0,.09)}
+.nav button{flex:1;background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:#7A8875;font-family:inherit;padding:0;-webkit-tap-highlight-color:transparent}
+.nav button.active{color:#1F6B4F}
+.nav button span.icon{font-size:22px;line-height:1}
+.nav button span.label{font-size:10px;font-weight:500}
+.nav button.active span.label{font-weight:700}
+.nav button .dot{width:18px;height:3px;background:#1F6B4F;border-radius:99px;margin-top:1px}
+.tab{display:none}.tab.active{display:block}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.chip{background:#fff;color:#7A8875;border:1px solid #E3DDD6;border-radius:99px;padding:5px 13px;font-size:12px;cursor:pointer;white-space:nowrap;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.chip.active{background:#1F6B4F;color:white;border-color:#1F6B4F;font-weight:700}
+.ring-wrap{position:relative;flex-shrink:0}
+.ring-inner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.macro-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.macro-item .name{font-size:10px;color:#7A8875;margin-bottom:2px}
+.macro-item .val{font-size:15px;font-weight:700}
+.macro-item .val span{font-size:9px;color:#7A8875}
+.macro-item .pct{font-size:10px;margin-bottom:3px}
+.bar-bg{background:#E3DDD6;border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width .3s}
+.two-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.two-grid .card{margin-bottom:0;cursor:pointer}
+.prog-row{margin-bottom:12px}
+.prog-row .prog-head{display:flex;justify-content:space-between;margin-bottom:5px}
+.prog-row .prog-head .name{font-size:13px;font-weight:600}
+.prog-row .prog-head .nums{font-size:12px;color:#7A8875}
+textarea,input{width:100%;border:1.5px solid #E3DDD6;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;color:#1A2018;background:#F3F0EB;outline:none;resize:none}
+textarea:focus,input:focus{border-color:#1F6B4F88}
+.btn{border:none;border-radius:11px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s;-webkit-tap-highlight-color:transparent}
+.btn-primary{background:#1F6B4F;color:white;width:100%;margin-top:10px}
+.btn-primary:disabled{background:#E3DDD6;color:#7A8875;cursor:not-allowed}
+.btn-soft{background:#E2F0EB;color:#1F6B4F}
+.water-btns{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.water-btn{background:#E2F0EB;color:#1F6B4F;border:none;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.water-btn.reset{background:#FBEDED;color:#B84040}
+.food-row{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px solid #E3DDD6}
+.food-row:last-child{border-bottom:none}
+.food-name{font-weight:600;font-size:14px}
+.food-sub{font-size:11px;color:#7A8875;margin-top:1px}
+.food-cal{font-size:15px;font-weight:700;color:#1F6B4F}
+.del-btn{background:none;border:none;cursor:pointer;font-size:16px;opacity:.4;padding:0;-webkit-tap-highlight-color:transparent}
+.period-btns{display:flex;gap:7px;margin-bottom:12px}
+.period-btn{background:#fff;color:#7A8875;border:1px solid #E3DDD6;border-radius:99px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:inherit}
+.period-btn.active{background:#1F6B4F;color:white;border-color:#1F6B4F;font-weight:700}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.stat-card{background:#fff;border-radius:16px;padding:12px;text-align:center;box-shadow:0 1px 10px rgba(0,0,0,.07)}
+.stat-label{font-size:10px;color:#7A8875}
+.stat-val{font-size:26px;font-weight:800}
+.view-btns{display:flex;gap:7px;margin-bottom:12px}
+.view-btn{background:#fff;color:#7A8875;border:1px solid #E3DDD6;border-radius:99px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:inherit}
+.view-btn.active{background:#1F6B4F;color:white;border-color:#1F6B4F;font-weight:700}
+.err{color:#B84040;font-size:12px;margin-top:5px}
+.vit-row{margin-bottom:10px}
+.vit-row .vit-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.vit-row .vit-name{font-size:12px}
+.badge{font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px}
+.def-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #E3DDD6;font-size:13px}
+.act-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #E3DDD6}
+.act-row:last-child{border-bottom:none}
+.loading{text-align:center;padding:20px;color:#7A8875;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌿 Дневник здоровья</h1>
+  <p id="hdr-date"></p>
+</div>
+
+<div class="content">
+  <!-- DASHBOARD -->
+  <div id="tab-dash" class="tab active">
+    <div class="chips" id="date-chips"></div>
+    <div class="card" style="display:flex;align-items:center;gap:16px">
+      <div class="ring-wrap">
+        <svg id="cal-ring" width="88" height="88" style="transform:rotate(-90deg)"></svg>
+        <div class="ring-inner">
+          <div id="cal-ring-val" style="font-size:16px;font-weight:800;line-height:1"></div>
+          <div style="font-size:9px;color:#7A8875">ккал</div>
+        </div>
+      </div>
+      <div style="flex:1">
+        <div id="cal-of" style="font-size:12px;color:#7A8875"></div>
+        <div id="cal-rem" style="font-size:24px;font-weight:800;line-height:1.1"></div>
+        <div id="cal-rem-lbl" style="font-size:11px;color:#7A8875"></div>
+        <div id="dash-weight" style="margin-top:8px;font-size:13px;color:#1F6B4F;font-weight:600"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec">Макронутриенты</div>
+      <div class="macro-grid" id="macro-grid"></div>
+    </div>
+    <div class="two-grid">
+      <div class="card" onclick="switchTab('act')">
+        <div style="font-size:10px;color:#7A8875;margin-bottom:8px">💧 ВОДА</div>
+        <div class="ring-wrap" style="width:60px;height:60px">
+          <svg id="water-ring" width="60" height="60" style="transform:rotate(-90deg)"></svg>
+          <div class="ring-inner"><div id="water-ring-val" style="font-size:11px;font-weight:700;color:#4A90C4"></div></div>
+        </div>
+        <div id="water-val" style="margin-top:8px;font-size:13px;font-weight:700"></div>
+      </div>
+      <div class="card" onclick="switchTab('act')">
+        <div style="font-size:10px;color:#7A8875;margin-bottom:8px">🏃 АКТИВНОСТЬ</div>
+        <div id="act-summary"></div>
+      </div>
+    </div>
+    <div class="card" id="dash-food-card" style="display:none">
+      <div class="sec" id="dash-food-title"></div>
+      <div id="dash-food-list"></div>
+    </div>
+  </div>
+
+  <!-- FOOD -->
+  <div id="tab-food" class="tab">
+    <div class="card">
+      <div class="sec">Добавить еду (ИИ-анализ)</div>
+      <textarea id="food-inp" rows="3" placeholder="Творог 5% 150г, яблоко, куриная грудка 200г, 2 яйца…"></textarea>
+      <div id="food-err" class="err"></div>
+      <button class="btn btn-primary" id="food-btn" onclick="addFood()">＋ Добавить</button>
+    </div>
+    <div class="card" id="food-prog-card">
+      <div id="food-progress"></div>
+    </div>
+    <div class="card" id="food-log-card" style="display:none">
+      <div class="sec" id="food-log-title"></div>
+      <div id="food-log"></div>
+    </div>
+    <div id="food-empty" style="text-align:center;padding:40px 0;color:#7A8875">
+      <div style="font-size:48px;margin-bottom:8px">🍽️</div>
+      <div>Нет записей</div>
+    </div>
+  </div>
+
+  <!-- VITAMINS -->
+  <div id="tab-vit" class="tab">
+    <div class="card" id="vit-def-card" style="border-left:4px solid #B84040;display:none">
+      <div class="sec">⚠️ Дефицит сегодня</div>
+      <div id="vit-defs"></div>
+    </div>
+    <div class="card">
+      <div class="sec">Витамины · норма женщины 47 лет</div>
+      <div id="vit-list"></div>
+    </div>
+    <div class="card">
+      <div class="sec">Минералы</div>
+      <div id="min-list"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITY -->
+  <div id="tab-act" class="tab">
+    <div class="card">
+      <div class="sec">💧 Вода</div>
+      <div style="display:flex;align-items:center;gap:18px;margin-bottom:14px">
+        <div class="ring-wrap" style="width:78px;height:78px">
+          <svg id="water-ring2" width="78" height="78" style="transform:rotate(-90deg)"></svg>
+          <div class="ring-inner"><div id="water-ring2-val" style="font-size:13px;font-weight:700;color:#4A90C4"></div></div>
+        </div>
+        <div>
+          <div id="water-liters" style="font-size:28px;font-weight:800;color:#4A90C4;line-height:1"></div>
+          <div style="font-size:12px;color:#7A8875">литров из 2,00</div>
+          <div id="water-msg" style="font-size:11px;margin-top:2px"></div>
+        </div>
+      </div>
+      <div class="water-btns">
+        <button class="water-btn" onclick="addWater(100)">+100</button>
+        <button class="water-btn" onclick="addWater(150)">+150</button>
+        <button class="water-btn" onclick="addWater(200)">+200</button>
+        <button class="water-btn" onclick="addWater(250)">+250</button>
+        <button class="water-btn" onclick="addWater(300)">+300</button>
+        <button class="water-btn" onclick="addWater(400)">+400</button>
+        <button class="water-btn" onclick="addWater(500)">+500</button>
+        <button class="water-btn reset" onclick="resetWater()">Сброс</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec">⚖️ Вес сегодня</div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="number" id="weight-inp" placeholder="65.2" step="0.1" style="flex:1">
+        <span style="color:#7A8875">кг</span>
+        <button class="btn btn-soft" onclick="saveWeight()">Записать</button>
+      </div>
+      <div id="weight-saved" style="margin-top:8px;font-size:13px;color:#2E8A55"></div>
+    </div>
+    <div class="card">
+      <div class="sec">🏃 Добавить активность</div>
+      <textarea id="act-inp" rows="3" placeholder="Прогулка 40 минут, приседания 3×15, велосипед 1 час…"></textarea>
+      <div id="act-err" class="err"></div>
+      <button class="btn btn-primary" id="act-btn" onclick="addActivity()">＋ Добавить</button>
+    </div>
+    <div class="card" id="act-log-card" style="display:none">
+      <div class="sec" id="act-log-title"></div>
+      <div id="act-log"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-hist" class="tab">
+    <div class="period-btns">
+      <button class="period-btn active" onclick="setPeriod(7,this)">7д</button>
+      <button class="period-btn" onclick="setPeriod(30,this)">30д</button>
+      <button class="period-btn" onclick="setPeriod(90,this)">3м</button>
+      <button class="period-btn" onclick="setPeriod(180,this)">6м</button>
+      <button class="period-btn" onclick="setPeriod(365,this)">Год</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Дней</div><div class="stat-val" id="stat-days" style="color:#1F6B4F">—</div></div>
+      <div class="stat-card"><div class="stat-label">Ср. ккал</div><div class="stat-val" id="stat-cal" style="color:#1F6B4F">—</div></div>
+      <div class="stat-card"><div class="stat-label">Вес Δ</div><div class="stat-val" id="stat-w">—</div></div>
+    </div>
+    <div class="view-btns">
+      <button class="view-btn active" onclick="setView('cal',this)">📊 Калории</button>
+      <button class="view-btn" onclick="setView('w',this)">⚖️ Вес</button>
+      <button class="view-btn" onclick="setView('bju',this)">🥗 БЖУ</button>
+    </div>
+    <div class="card" id="hist-chart-card">
+      <div class="sec" id="hist-chart-title"></div>
+      <svg id="hist-svg" width="100%" style="display:block"></svg>
+      <div id="hist-note" style="font-size:10px;color:#7A8875;text-align:center;margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button onclick="switchTab('dash')" class="active" id="nav-dash"><span class="icon">🏠</span><span class="label">Сводка</span><div class="dot"></div></button>
+  <button onclick="switchTab('food')" id="nav-food"><span class="icon">🍽️</span><span class="label">Питание</span></button>
+  <button onclick="switchTab('vit')" id="nav-vit"><span class="icon">💊</span><span class="label">Витамины</span></button>
+  <button onclick="switchTab('act')" id="nav-act"><span class="icon">🏃</span><span class="label">Активность</span></button>
+  <button onclick="switchTab('hist')" id="nav-hist"><span class="icon">📈</span><span class="label">История</span></button>
+</nav>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────
+const BASE=1200, GOALS={cal:BASE,pro:110,fat:45,carb:88,fib:25,water:2000};
+const VITS={B1:{v:1.1,u:"мг",l:"B1 тиамин"},B2:{v:1.1,u:"мг",l:"B2 рибофлавин"},B3:{v:14,u:"мг",l:"B3 ниацин"},B6:{v:1.3,u:"мг",l:"B6"},B9:{v:400,u:"мкг",l:"B9 фолат"},B12:{v:2.4,u:"мкг",l:"B12"},C:{v:75,u:"мг",l:"Витамин C"},D:{v:15,u:"мкг",l:"Витамин D"},E:{v:15,u:"мг",l:"Витамин E"},A:{v:700,u:"мкг",l:"Витамин A"},K:{v:90,u:"мкг",l:"Витамин K"}};
+const MINS={Ca:{v:1200,u:"мг",l:"Кальций"},Fe:{v:8,u:"мг",l:"Железо"},Mg:{v:320,u:"мг",l:"Магний"}};
+const VK=Object.keys(VITS), MK=Object.keys(MINS);
+const C={p:"#1F6B4F",pL:"#E2F0EB",a:"#D4813A",r:"#B84040",rL:"#FBEDED",w:"#C99520",g:"#2E8A55",m:"#7A8875",b:"#E3DDD6"};
+
+// ── STATE ──────────────────────────────────────────
+let currentDate=todayStr(), dayData={}, histPeriod=7, histView="cal";
+
+function todayStr(){return new Date().toISOString().split("T")[0];}
+function fmtS(s){try{return new Date(s+"T12:00").toLocaleDateString("ru-RU",{day:"numeric",month:"short"});}catch{return s;}}
+function fmtL(s){try{return new Date(s+"T12:00").toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});}catch{return s;}}
+function pc(v,m){return m?Math.min(100,Math.round((+(v||0))/(+m)*100)):0;}
+function pcC(p,inv=false){return inv?(p<30?C.r:p<70?C.w:C.g):(p>100?C.r:p>87?C.w:C.g);}
+function em(){return{foods:[],water:0,weight:null,activities:[]};}
+
+function getDay(d){return dayData[d]||(dayData[d]=em(),dayData[d]);}
+
+function sumDay(d){
+  const day=getDay(d), f=day.foods||[];
+  const t={cal:0,pro:0,fat:0,carb:0,fib:0,actCals:0,water:+(day.water||0),
+    vit:Object.fromEntries(VK.map(k=>[k,0])),min:Object.fromEntries(MK.map(k=>[k,0]))};
+  f.forEach(x=>{t.cal+=+(x.cal||0);t.pro+=+(x.pro||0);t.fat+=+(x.fat||0);t.carb+=+(x.carb||0);t.fib+=+(x.fib||0);
+    VK.forEach(k=>{t.vit[k]+=+(x.vit?.[k]||0);});MK.forEach(k=>{t.min[k]+=+(x.min?.[k]||0);});});
+  (day.activities||[]).forEach(a=>{t.actCals+=+(a.calories||0);});
+  return t;
+}
+
+// ── STORAGE ──────────────────────────────────────
+const SK=d=>"hd6:"+d;
+async function sGet(k){try{const r=await window.storage.get(k);return r?JSON.parse(r.value):null;}catch{return null;}}
+async function sSet(k,v){try{await window.storage.set(k,JSON.stringify(v));}catch{}}
+async function loadDay(d){
+  if(dayData[d])return;
+  const data=await sGet(SK(d));
+  if(data){dayData[d]=data;}else{dayData[d]=em();}
+}
+async function saveDay(d){await sSet(SK(d),dayData[d]);}
+
+// ── AI ────────────────────────────────────────────
+async function callAI(prompt){
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:800,messages:[{role:"user",content:prompt}]})});
+  const d=await r.json();
+  return JSON.parse(d.content[0].text.replace(/```json\n?|```/g,"").trim());
+}
+async function aiFood(desc){return callAI(`Нутрициолог. Съедено: "${desc}". ТОЛЬКО JSON:
+{"name":"","amount":"","cal":0,"pro":0,"fat":0,"carb":0,"fib":0,"vit":{"B1":0,"B2":0,"B3":0,"B6":0,"B9":0,"B12":0,"C":0,"D":0,"E":0,"A":0,"K":0},"min":{"Ca":0,"Fe":0,"Mg":0}}
+ккал,г; B1/B2/B3/B6/C/E=мг; B9/B12/D/A/K=мкг; Ca/Fe/Mg=мг`);}
+async function aiAct(desc){return callAI(`Тренер. Активность: "${desc}". ТОЛЬКО JSON:
+{"name":"","duration":"","calories":0,"type":"прогулка|кардио|силовые|растяжка|другое"}
+calories=ккал для женщины 65кг`);}
+
+// ── SVG RING ────────────────────────────────────────
+function drawRing(svgId,p,color,size,sw){
+  const svg=document.getElementById(svgId); if(!svg)return;
+  const r=(size-sw)/2,c=size/2,circ=2*Math.PI*r,dash=Math.min(p,100)/100*circ;
+  svg.innerHTML=`<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#E3DDD6" stroke-width="${sw}"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>`;
+}
+
+// ── BAR SVG ─────────────────────────────────────────
+function drawBars(svgEl,data,goalLine,h){
+  if(!svgEl||!data.length)return;
+  svgEl.setAttribute("height",h);
+  const max=Math.max(...data.map(d=>d.v),goalLine||0,50);
+  const n=data.length, bw=100/n;
+  let html="";
+  if(goalLine){const y=h-(goalLine/max*h);html+=`<line x1="0" y1="${y}" x2="100%" y2="${y}" stroke="#1F6B4F" stroke-width=".6" stroke-dasharray="3,2" vector-effect="non-scaling-stroke"/>`;}
+  data.forEach((d,i)=>{
+    const bh=Math.max(1,(d.v/max)*h);
+    const col=d.empty?C.b:d.v>(goalLine||9999)?C.r:d.v>(goalLine||9999)*.9?C.w:C.p;
+    const x=i*bw+bw*.1;
+    html+=`<rect x="${x}%" y="${h-bh}" width="${bw*.8}%" height="${bh}" fill="${col}" rx="1"/>`;
+    if(n<=14){const lx=i*bw+bw/2;html+=`<text x="${lx}%" y="${h-1}" text-anchor="middle" font-size="4" fill="#7A8875">${d.l}</text>`;}
+  });
+  svgEl.innerHTML=html;
+  svgEl.style.viewBox=`0 0 100 ${h}`;
+  svgEl.setAttribute("viewBox",`0 0 100 ${h}`);
+}
+
+function drawLine(svgEl,data,h){
+  if(!svgEl)return;
+  svgEl.setAttribute("height",h);
+  if(data.length<2){svgEl.innerHTML=`<text x="50%" y="${h/2}" text-anchor="middle" font-size="5" fill="#7A8875">Нужно минимум 2 точки</text>`;svgEl.setAttribute("viewBox",`0 0 100 ${h}`);return;}
+  const vs=data.map(d=>d.v), mn=Math.min(...vs)-.5, mx=Math.max(...vs)+.5;
+  const px=i=>i/(data.length-1)*94+3;
+  const py=v=>h-((v-mn)/(mx-mn))*(h-8)-4;
+  const pts=data.map((d,i)=>`${px(i)},${py(d.v)}`).join(" ");
+  let html=`<polyline points="${pts}" fill="none" stroke="#1F6B4F" stroke-width="1.5" stroke-linejoin="round"/>`;
+  data.forEach((d,i)=>{html+=`<circle cx="${px(i)}" cy="${py(d.v)}" r="1.8" fill="#1F6B4F"/>`;});
+  html+=`<text x="${px(0)}" y="${py(data[0].v)-3}" text-anchor="middle" font-size="4" fill="#1F6B4F" font-weight="bold">${data[0].v}</text>`;
+  html+=`<text x="${px(data.length-1)}" y="${py(data[data.length-1].v)-3}" text-anchor="middle" font-size="4" fill="#1F6B4F" font-weight="bold">${data[data.length-1].v}</text>`;
+  html+=`<text x="${px(0)}" y="${h-1}" font-size="3.5" fill="#7A8875">${data[0].l}</text>`;
+  html+=`<text x="${px(data.length-1)}" y="${h-1}" text-anchor="end" font-size="3.5" fill="#7A8875">${data[data.length-1].l}</text>`;
+  svgEl.innerHTML=html;
+  svgEl.setAttribute("viewBox",`0 0 100 ${h}`);
+}
+
+// ── RENDER ────────────────────────────────────────
+function render(){
+  const T=sumDay(currentDate), day=getDay(currentDate);
+  const eff=BASE+T.actCals, rem=Math.max(0,eff-T.cal), cp=pc(T.cal,eff), wp=pc(T.water,GOALS.water);
+
+  // Header
+  document.getElementById("hdr-date").textContent=fmtL(currentDate);
+
+  // Date chips
+  const chips=document.getElementById("date-chips");
+  chips.innerHTML="";
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split("T")[0];
+    const btn=document.createElement("button");
+    btn.className="chip"+(ds===currentDate?" active":"");
+    btn.textContent=i===0?"Сегодня":fmtS(ds);
+    btn.onclick=()=>changeDate(ds);
+    chips.appendChild(btn);
+  }
+
+  // Calorie ring
+  drawRing("cal-ring",cp,pcC(cp),88,8);
+  document.getElementById("cal-ring-val").textContent=Math.round(T.cal);
+  document.getElementById("cal-of").textContent="из "+eff+" ккал"+(T.actCals>0?" (+"+T.actCals+")":"");
+  document.getElementById("cal-rem").textContent=rem>0?rem:"+"+(Math.round(T.cal)-eff);
+  document.getElementById("cal-rem").style.color=rem>0?C.p:C.r;
+  document.getElementById("cal-rem-lbl").textContent=rem>0?"ккал осталось":"ккал сверх нормы";
+  document.getElementById("dash-weight").textContent=day.weight?"⚖️ "+day.weight+" кг":"";
+
+  // Macro grid
+  const mg=document.getElementById("macro-grid");
+  mg.innerHTML=[{l:"Белок",v:T.pro,m:GOALS.pro,c:C.p},{l:"Жиры",v:T.fat,m:GOALS.fat,c:C.a},
+    {l:"Углев.",v:T.carb,m:GOALS.carb,c:"#5C9E70"},{l:"Клетч.",v:T.fib,m:GOALS.fib,c:"#8B6BB5"}
+  ].map(it=>{const p=pc(it.v,it.m);return`<div class="macro-item">
+    <div class="name">${it.l}</div>
+    <div class="val">${Math.round(it.v||0)}<span>г</span></div>
+    <div class="pct" style="color:${pcC(p)}">${p}%</div>
+    <div class="bar-bg" style="height:4px"><div class="bar-fill" style="width:${Math.min(p,100)}%;height:100%;background:${it.c}"></div></div>
+  </div>`;}).join("");
+
+  // Water mini
+  drawRing("water-ring",wp,"#4A90C4",60,6);
+  document.getElementById("water-ring-val").textContent=wp+"%";
+  document.getElementById("water-val").innerHTML=((T.water||0)/1000).toFixed(2).replace(".",",")+" <span style='font-size:11px;color:#7A8875'>/ 2 л</span>";
+
+  // Activity mini
+  const acts=day.activities||[];
+  document.getElementById("act-summary").innerHTML=acts.length>0
+    ?`<div style="font-size:24px;font-weight:800;color:${C.a}">+${T.actCals}</div><div style="font-size:11px;color:#7A8875">ккал сожжено</div>`
+    :`<div style="font-size:12px;color:#7A8875;margin-top:8px">Нет записей</div>`;
+
+  // Dash food
+  const foods=day.foods||[];
+  const dfc=document.getElementById("dash-food-card");
+  if(foods.length>0){
+    dfc.style.display="block";
+    document.getElementById("dash-food-title").textContent="Съедено · "+foods.length+" записей";
+    document.getElementById("dash-food-list").innerHTML=foods.slice(-4).map((f,i,arr)=>
+      `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:${i<arr.length-1?'1px solid '+C.b:'none'};font-size:13px">
+        <span>${f.name}</span><span style="font-weight:700;color:${C.p}">${Math.round(f.cal||0)} ккал</span>
+      </div>`).join("")+(foods.length>4?`<div onclick="switchTab('food')" style="text-align:center;font-size:12px;color:${C.p};padding-top:8px;cursor:pointer;font-weight:600">Показать все →</div>`:"");
+  }else{dfc.style.display="none";}
+
+  // Food tab progress
+  document.getElementById("food-progress").innerHTML=[
+    {l:"🔥 Калории",v:T.cal,m:eff,u:"ккал"},{l:"🥩 Белок",v:T.pro,m:GOALS.pro,u:"г"},
+    {l:"🥑 Жиры",v:T.fat,m:GOALS.fat,u:"г"},{l:"🍞 Углеводы",v:T.carb,m:GOALS.carb,u:"г"},{l:"🌿 Клетчатка",v:T.fib,m:GOALS.fib,u:"г"}
+  ].map(it=>{const p=pc(it.v,it.m),col=pcC(p);return`<div class="prog-row">
+    <div class="prog-head"><span class="name">${it.l}</span><span class="nums">${Math.round(it.v||0)}/${it.m} ${it.u} <span style="color:${col};font-weight:700">${p}%</span></span></div>
+    <div class="bar-bg" style="height:7px"><div class="bar-fill" style="width:${Math.min(p,100)}%;height:100%;background:${col}"></div></div>
+  </div>`;}).join("");
+
+  // Food log
+  const flc=document.getElementById("food-log-card"), fem=document.getElementById("food-empty");
+  if(foods.length>0){
+    flc.style.display="block"; fem.style.display="none";
+    document.getElementById("food-log-title").textContent="Записи · "+foods.length;
+    document.getElementById("food-log").innerHTML=foods.map((f,i,arr)=>`
+      <div class="food-row">
+        <div style="flex:1;margin-right:8px">
+          <div class="food-name">${f.name}</div>
+          <div class="food-sub">${f.amount||""} · ${f.time||""}</div>
+          <div class="food-sub">Б ${(+(f.pro||0)).toFixed(1)}г · Ж ${(+(f.fat||0)).toFixed(1)}г · У ${(+(f.carb||0)).toFixed(1)}г · Кл ${(+(f.fib||0)).toFixed(1)}г</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
+          <span class="food-cal">${Math.round(f.cal||0)} ккал</span>
+          <button class="del-btn" onclick="delFood(${f.id})">🗑</button>
+        </div>
+      </div>`).join("");
+  }else{flc.style.display="none"; fem.style.display="block";}
+
+  // Vitamins
+  const vitDefs=[];
+  let vitHtml="";
+  Object.entries(VITS).forEach(([k,g])=>{
+    const v=T.vit[k]||0,p=pc(v,g.v),col=pcC(p,true);
+    if(p<50)vitDefs.push({l:g.l,p});
+    vitHtml+=`<div class="vit-row">
+      <div class="vit-head">
+        <span class="vit-name">${g.l}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span style="font-size:11px;color:#7A8875">${(+(v||0)).toFixed(v<1?2:1)}/${g.v} ${g.u}</span>
+          <span class="badge" style="color:${col};background:${col}22">${p}%</span>
+        </div>
+      </div>
+      <div class="bar-bg" style="height:4px"><div class="bar-fill" style="width:${Math.min(p,100)}%;height:100%;background:${col}"></div></div>
+    </div>`;
+  });
+  document.getElementById("vit-list").innerHTML=vitHtml;
+
+  let minHtml="";
+  Object.entries(MINS).forEach(([k,g])=>{
+    const v=T.min[k]||0,p=pc(v,g.v),col=pcC(p,true);
+    if(p<50)vitDefs.push({l:g.l,p});
+    minHtml+=`<div class="vit-row">
+      <div class="vit-head">
+        <span class="vit-name">${g.l}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span style="font-size:11px;color:#7A8875">${Math.round(v||0)}/${g.v} ${g.u}</span>
+          <span class="badge" style="color:${col};background:${col}22">${p}%</span>
+        </div>
+      </div>
+      <div class="bar-bg" style="height:4px"><div class="bar-fill" style="width:${Math.min(p,100)}%;height:100%;background:${col}"></div></div>
+    </div>`;
+  });
+  document.getElementById("min-list").innerHTML=minHtml;
+
+  const vdc=document.getElementById("vit-def-card");
+  const uniq=[...new Map(vitDefs.map(x=>[x.l,x])).values()].sort((a,b)=>a.p-b.p);
+  if(uniq.length>0){
+    vdc.style.display="block";
+    document.getElementById("vit-defs").innerHTML=uniq.map(x=>`<div class="def-row"><span>${x.l}</span><span style="font-weight:700;color:${x.p<20?C.r:C.w}">${x.p<5?"< 5%":x.p+"%"}</span></div>`).join("");
+  }else{vdc.style.display="none";}
+
+  // Activity tab
+  drawRing("water-ring2",wp,"#4A90C4",78,7);
+  document.getElementById("water-ring2-val").textContent=wp+"%";
+  document.getElementById("water-liters").textContent=((T.water||0)/1000).toFixed(2).replace(".",",");
+  document.getElementById("water-msg").textContent=T.water>=GOALS.water?"✅ Норма выполнена!":"ещё "+(((GOALS.water-T.water)/1000).toFixed(2).replace(".",","))+" л";
+  document.getElementById("water-msg").style.color=T.water>=GOALS.water?C.g:C.m;
+  if(day.weight){
+    document.getElementById("weight-inp").value=day.weight;
+    document.getElementById("weight-saved").textContent="✅ Вес записан: "+day.weight+" кг";
+  }
+
+  const alc=document.getElementById("act-log-card");
+  if(acts.length>0){
+    alc.style.display="block";
+    document.getElementById("act-log-title").textContent="Активность · +"+T.actCals+" ккал";
+    document.getElementById("act-log").innerHTML=acts.map(a=>`<div class="act-row">
+      <div><div style="font-weight:600;font-size:14px">${a.name}</div><div style="font-size:11px;color:#7A8875">${a.duration} · ${a.type} · ${a.time||""}</div></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:15px;font-weight:700;color:${C.a}">+${a.calories}</span>
+        <button class="del-btn" onclick="delAct(${a.id})">🗑</button>
+      </div>
+    </div>`).join("");
+  }else{alc.style.display="none";}
+
+  // History
+  renderHist();
+}
+
+function renderHist(){
+  const dates=[];
+  for(let i=histPeriod-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dates.push(d.toISOString().split("T")[0]);}
+  const rows=dates.map(ds=>{
+    const t=sumDay(ds);
+    return{ds,l:fmtS(ds),cal:Math.round(t.cal),ok:(dayData[ds]?.foods||[]).length>0,
+      w:dayData[ds]?.weight||null,pro:Math.round(t.pro)};
+  });
+  const active=rows.filter(r=>r.ok);
+  const avgCal=active.length?Math.round(active.reduce((s,r)=>s+r.cal,0)/active.length):0;
+  const wRows=rows.filter(r=>r.w);
+  const wChg=wRows.length>=2?(wRows[wRows.length-1].w-wRows[0].w).toFixed(1):null;
+
+  document.getElementById("stat-days").textContent=active.length||"—";
+  const sc=document.getElementById("stat-cal");sc.textContent=avgCal||"—";sc.style.color=avgCal>BASE?C.r:C.p;
+  const sw=document.getElementById("stat-w");
+  if(wChg===null){sw.textContent="—";sw.style.color=C.m;}
+  else{sw.textContent=(+wChg>0?"+":"")+wChg;sw.style.color=+wChg<=0?C.g:C.r;}
+
+  const svg=document.getElementById("hist-svg");
+  if(histView==="cal"){
+    document.getElementById("hist-chart-title").textContent="Калории · цель "+BASE+" ккал";
+    drawBars(svg,rows.map(r=>({l:r.l,v:r.cal,empty:!r.ok})),BASE,130);
+    document.getElementById("hist-note").textContent="— — цель · серый = нет данных";
+  }else if(histView==="w"){
+    document.getElementById("hist-chart-title").textContent="Динамика веса";
+    drawLine(svg,wRows.map(r=>({l:fmtS(r.ds),v:r.w})),140);
+    document.getElementById("hist-note").textContent=wChg?`${wRows[0].w} → ${wRows[wRows.length-1].w} кг`:"";
+  }else{
+    document.getElementById("hist-chart-title").textContent="Белок (г) по дням";
+    drawBars(svg,active.map(r=>({l:r.l,v:r.pro})),null,110);
+    document.getElementById("hist-note").textContent="";
+  }
+}
+
+// ── ACTIONS ────────────────────────────────────────
+async function changeDate(d){
+  currentDate=d;
+  await loadDay(d);
+  render();
+}
+
+function switchTab(id){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".nav button").forEach(b=>{b.classList.remove("active");const dot=b.querySelector(".dot");if(dot)dot.remove();});
+  document.getElementById("tab-"+id).classList.add("active");
+  const nb=document.getElementById("nav-"+id);nb.classList.add("active");
+  if(!nb.querySelector(".dot")){const dot=document.createElement("div");dot.className="dot";nb.appendChild(dot);}
+  if(id==="hist")loadHistDays().then(renderHist);
+}
+
+async function loadHistDays(){
+  const promises=[];
+  for(let i=0;i<histPeriod;i++){const d=new Date();d.setDate(d.getDate()-i);promises.push(loadDay(d.toISOString().split("T")[0]));}
+  await Promise.all(promises);
+}
+
+function setPeriod(n,btn){
+  histPeriod=n;
+  document.querySelectorAll(".period-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  loadHistDays().then(renderHist);
+}
+
+function setView(v,btn){
+  histView=v;
+  document.querySelectorAll(".view-btn").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderHist();
+}
+
+async function addFood(){
+  const inp=document.getElementById("food-inp"), btn=document.getElementById("food-btn"), err=document.getElementById("food-err");
+  const txt=inp.value.trim(); if(!txt)return;
+  btn.disabled=true;btn.textContent="⏳ Анализирую…";err.textContent="";
+  try{
+    const f=await aiFood(txt);
+    const day=getDay(currentDate);
+    day.foods.push({id:Date.now(),time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),...f});
+    await saveDay(currentDate);
+    inp.value="";render();
+  }catch(e){err.textContent="Ошибка: "+String(e).slice(0,80);}
+  btn.disabled=false;btn.textContent="＋ Добавить";
+}
+
+async function delFood(id){
+  const day=getDay(currentDate);
+  day.foods=day.foods.filter(f=>f.id!==id);
+  await saveDay(currentDate);render();
+}
+
+async function addWater(ml){
+  const day=getDay(currentDate);
+  day.water=Math.min(5000,(+(day.water||0))+ml);
+  await saveDay(currentDate);render();
+}
+async function resetWater(){const day=getDay(currentDate);day.water=0;await saveDay(currentDate);render();}
+
+async function saveWeight(){
+  const v=document.getElementById("weight-inp").value;
+  const w=parseFloat(v.replace(",","."));
+  if(!isNaN(w)&&w>20&&w<300){
+    const day=getDay(currentDate);day.weight=w;
+    await saveDay(currentDate);render();
+  }
+}
+
+async function addActivity(){
+  const inp=document.getElementById("act-inp"),btn=document.getElementById("act-btn"),err=document.getElementById("act-err");
+  const txt=inp.value.trim();if(!txt)return;
+  btn.disabled=true;btn.textContent="⏳ Анализирую…";err.textContent="";
+  try{
+    const a=await aiAct(txt);
+    const day=getDay(currentDate);
+    day.activities.push({id:Date.now(),time:new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}),...a});
+    await saveDay(currentDate);
+    inp.value="";render();
+  }catch(e){err.textContent="Ошибка: "+String(e).slice(0,60);}
+  btn.disabled=false;btn.textContent="＋ Добавить";
+}
+async function delAct(id){
+  const day=getDay(currentDate);
+  day.activities=day.activities.filter(a=>a.id!==id);
+  await saveDay(currentDate);render();
+}
+
+// ── INIT ────────────────────────────────────────────
+(async()=>{
+  await loadDay(currentDate);
+  for(let i=1;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);await loadDay(d.toISOString().split("T")[0]);}
+  render();
+})();
+</script>
+</body>
+</html>
